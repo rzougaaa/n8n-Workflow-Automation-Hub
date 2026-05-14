@@ -1,0 +1,17 @@
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n-ai-workflow-automation
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Europe/Berlin
+      - TZ=Europe/Berlin
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=https://dipper-dubiously-scabby.ngrok-free.dev/
+      - N8N_PROXY_HOPS=1
+    volumes:
+      - ./n8n_data:/home/node/.n8n

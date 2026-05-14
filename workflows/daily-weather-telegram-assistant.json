@@ -1,0 +1,144 @@
+{
+  "name": "Daily Weather Telegram Assistant",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        200,
+        -160
+      ],
+      "id": "abc559e8-8ce8-4103-8bf1-95891c74ce7e",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=51.2277&longitude=6.7735&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&timezone=Europe%2FBerlin",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "1f9b1331-a5f6-49ac-9bf1-7e1f38051712",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = items[0].json;\nconst current = data.current;\n\nconst temperature = current.temperature_2m;\nconst humidity = current.relative_humidity_2m;\nconst precipitation = current.precipitation;\nconst wind = current.wind_speed_10m;\nconst weatherCode = current.weather_code;\nconst time = current.time;\n\nfunction getWeatherDescription(code) {\n  const descriptions = {\n    0: \"Clear sky\",\n    1: \"Mainly clear\",\n    2: \"Partly cloudy\",\n    3: \"Overcast\",\n    45: \"Foggy\",\n    48: \"Depositing rime fog\",\n    51: \"Light drizzle\",\n    53: \"Moderate drizzle\",\n    55: \"Dense drizzle\",\n    61: \"Slight rain\",\n    63: \"Moderate rain\",\n    65: \"Heavy rain\",\n    71: \"Slight snow\",\n    73: \"Moderate snow\",\n    75: \"Heavy snow\",\n    80: \"Slight rain showers\",\n    81: \"Moderate rain showers\",\n    82: \"Violent rain showers\",\n    95: \"Thunderstorm\"\n  };\n\n  return descriptions[code] || \"Unknown weather condition\";\n}\n\nfunction buildRecommendation(temp, rain, windSpeed) {\n  const recommendations = [];\n\n  if (temp < 5) {\n    recommendations.push(\"Wear a warm jacket. It is cold outside.\");\n  } else if (temp < 15) {\n    recommendations.push(\"Take a light jacket. It may feel cool.\");\n  } else if (temp > 25) {\n    recommendations.push(\"Stay hydrated. It is warm today.\");\n  }\n\n  if (rain > 0) {\n    recommendations.push(\"Take an umbrella because precipitation is expected.\");\n  }\n\n  if (windSpeed > 25) {\n    recommendations.push(\"Be careful outside because it is windy.\");\n  }\n\n  if (recommendations.length === 0) {\n    recommendations.push(\"The weather looks comfortable. No special preparation is needed.\");\n  }\n\n  return recommendations.join(\" \");\n}\n\nfunction getRiskLevel(temp, rain, windSpeed) {\n  let score = 0;\n\n  if (temp < 5 || temp > 30) score++;\n  if (rain > 0) score++;\n  if (windSpeed > 25) score++;\n\n  if (score >= 2) return \"Medium\";\n  if (score === 1) return \"Low\";\n  return \"Very low\";\n}\n\nconst condition = getWeatherDescription(weatherCode);\nconst recommendation = buildRecommendation(temperature, precipitation, wind);\nconst riskLevel = getRiskLevel(temperature, precipitation, wind);\n\nconst messageBody = `\n🌤 Daily Weather Automation Report\n\n📍 City: Düsseldorf\n🕒 Time: ${time}\n\nWeather data:\n• Condition: ${condition}\n• Temperature: ${temperature} °C\n• Humidity: ${humidity} %\n• Precipitation: ${precipitation} mm\n• Wind speed: ${wind} km/h\n\nSmart recommendation:\n${recommendation}\n\nRisk level:\n${riskLevel}\n\nGenerated automatically by a self-hosted n8n workflow running with Docker.\n`;\n\nreturn [\n  {\n    json: {\n      workflow: \"Daily Weather Telegram Assistant\",\n      city: \"Düsseldorf\",\n      time,\n      condition,\n      temperature,\n      humidity,\n      precipitation,\n      wind,\n      weatherCode,\n      recommendation,\n      riskLevel,\n      messageBody\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "8f956abf-8bb3-4bbd-be21-8073e3aa3da3",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "chatId": "5565641968",
+        "text": "={{$json.messageBody}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        -20
+      ],
+      "id": "0bf879d2-e0bc-4b9b-bb38-070918e47717",
+      "name": "Send a text message",
+      "webhookId": "eac5af0a-3a6e-4d11-beec-65bf485a2745",
+      "credentials": {
+        "telegramApi": {
+          "id": "IUDzMYphuPEnYKMP",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "c041994f-bac4-4f31-9154-8b6304292070",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "Gu3Sz9vnf14J49WG"
+  },
+  "versionId": "771f8886-cc17-437a-97c8-17e4a67878dd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bb45006bd5ac9704e1bc8de3728bb75360f396d047d30bf86749a5a3feb3a4da"
+  },
+  "id": "skiOarT270jUoR7P",
+  "tags": []
+}

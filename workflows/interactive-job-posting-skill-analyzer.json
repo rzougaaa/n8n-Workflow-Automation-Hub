@@ -1,0 +1,101 @@
+{
+  "name": "Telegram Job Posting Skill Extractor",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c3df67b3-e9c5-4d6f-b774-b5afab57f3a1",
+      "name": "Telegram Trigger",
+      "webhookId": "079df41a-7c97-43b3-91ce-a2e31b14f051",
+      "credentials": {
+        "telegramApi": {
+          "id": "IUDzMYphuPEnYKMP",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const telegramMessage = items[0].json.message || {};\nconst jobPosting = telegramMessage.text || \"\";\nconst chatId = telegramMessage.chat?.id;\n\nif (!chatId) {\n  throw new Error(\"No Telegram chat ID found.\");\n}\n\nif (!jobPosting.trim()) {\n  return [\n    {\n      json: {\n        chatId,\n        message: \"Please send a job posting text, and I will analyze the required skills.\"\n      }\n    }\n  ];\n}\n\nconst skillCategories = {\n  \"Programming\": [\"Python\", \"JavaScript\", \"Java\", \"C++\", \"C\", \"C#\", \"SQL\", \"MATLAB\", \"TypeScript\"],\n  \"Data & BI\": [\"Excel\", \"Power BI\", \"Tableau\", \"Data Analysis\", \"Reporting\", \"Dashboard\", \"Dashboards\", \"ETL\", \"Data Modeling\", \"Data Quality\", \"Analytics\"],\n  \"Databases\": [\"PostgreSQL\", \"MySQL\", \"SQL Server\", \"Oracle\", \"Relational Database\", \"Relational Databases\", \"Database\", \"Databases\"],\n  \"Automation & DevOps\": [\"Docker\", \"Git\", \"Linux\", \"n8n\", \"API\", \"REST\", \"Automation\", \"CI/CD\", \"Workflow\"],\n  \"Web & Backend\": [\"Spring Boot\", \"Node.js\", \"React\", \"HTML\", \"CSS\", \"REST API\", \"Backend\", \"Frontend\"],\n  \"Soft Skills\": [\"Communication\", \"German\", \"English\", \"Teamwork\", \"Analytical\", \"Problem Solving\", \"Independent\", \"Structured\"]\n};\n\nconst lowerText = jobPosting.toLowerCase();\nconst detectedByCategory = {};\n\nfor (const [category, skills] of Object.entries(skillCategories)) {\n  detectedByCategory[category] = [];\n\n  for (const skill of skills) {\n    if (lowerText.includes(skill.toLowerCase())) {\n      detectedByCategory[category].push(skill);\n    }\n  }\n}\n\nconst uniqueSkills = [...new Set(Object.values(detectedByCategory).flat())];\n\nconst matchedCategories = Object.entries(detectedByCategory)\n  .filter(([_, skills]) => skills.length > 0)\n  .map(([category, skills]) => `${category} (${skills.length})`);\n\nlet fitLevel = \"Low\";\nif (uniqueSkills.length >= 10) {\n  fitLevel = \"High\";\n} else if (uniqueSkills.length >= 5) {\n  fitLevel = \"Medium\";\n}\n\nconst recommendation =\n  fitLevel === \"High\"\n    ? \"This job looks highly relevant for an Informatik / Data / Automation student profile.\"\n    : fitLevel === \"Medium\"\n      ? \"This job has a solid overlap with the profile, especially if the applicant wants to develop further in these areas.\"\n      : \"This job has limited overlap with the predefined technical profile, or the posting does not mention many recognizable skills.\";\n\nconst message = `\n💼 Job Posting Skill Analysis\n\nDetected skills:\n${uniqueSkills.length > 0 ? uniqueSkills.map(skill => `• ${skill}`).join(\"\\n\") : \"• No predefined skills detected\"}\n\nSkill categories:\n${Object.entries(detectedByCategory)\n  .map(([category, skills]) => `• ${category}: ${skills.length > 0 ? skills.join(\", \") : \"No match\"}`)\n  .join(\"\\n\")}\n\nStrongest matching areas:\n${matchedCategories.length > 0 ? matchedCategories.map(c => `• ${c}`).join(\"\\n\") : \"• No strong category match\"}\n\nFit estimation:\n${fitLevel} match\n\nRecommendation:\n${recommendation}\n\nGenerated automatically by a self-hosted n8n workflow using Telegram, Docker and JavaScript-based text processing.\n`;\n\nreturn [\n  {\n    json: {\n      chatId,\n      jobPosting,\n      detectedSkills: uniqueSkills,\n      detectedByCategory,\n      fitLevel,\n      message\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "3f717cc6-a07f-484b-b7b9-b52b5a093425",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "chatId": "={{$json.chatId}}",
+        "text": "={{$json.message}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "984063de-4672-48fd-9ba6-a269ef491ed7",
+      "name": "Send a text message",
+      "webhookId": "50767771-aa7f-4250-af2c-ce6b6a082ae7",
+      "credentials": {
+        "telegramApi": {
+          "id": "IUDzMYphuPEnYKMP",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "Gu3Sz9vnf14J49WG"
+  },
+  "versionId": "99754f6c-204a-43f0-96de-d4d7347c855d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bb45006bd5ac9704e1bc8de3728bb75360f396d047d30bf86749a5a3feb3a4da"
+  },
+  "id": "dz7xZL2sAcMCnWw2",
+  "tags": []
+}

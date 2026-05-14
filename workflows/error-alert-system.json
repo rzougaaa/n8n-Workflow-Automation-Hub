@@ -1,0 +1,87 @@
+{
+  "name": "Error Alert System",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "92af8e93-0d1c-43da-a743-47c71eb0c0f9",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const errorData = $json;\n\nconst workflowName =\n  errorData.workflow?.name ||\n  errorData.workflowName ||\n  \"Unknown workflow\";\n\nconst nodeName =\n  errorData.execution?.lastNodeExecuted ||\n  errorData.node?.name ||\n  \"Unknown node\";\n\nconst errorMessage =\n  errorData.error?.message ||\n  errorData.execution?.error?.message ||\n  \"No error message available\";\n\nconst executionId =\n  errorData.execution?.id ||\n  \"Unknown execution ID\";\n\nconst time = new Date().toLocaleString(\"en-GB\", {\n  timeZone: \"Europe/Berlin\"\n});\n\nconst messageBody = `\n🚨 n8n Workflow Error Alert\n\nWorkflow:\n${workflowName}\n\nFailed node:\n${nodeName}\n\nError message:\n${errorMessage}\n\nExecution ID:\n${executionId}\n\nTime:\n${time}\n\nThis alert was generated automatically by the self-hosted n8n automation hub.\n`;\n\nreturn [\n  {\n    json: {\n      messageBody\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "8b51806d-5b42-4187-9ce2-067655386cbb",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "chatId": "5565641968",
+        "text": "={{$json.messageBody}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "51bc6a2d-7617-4b7a-bb6c-75e077306362",
+      "name": "Send a text message",
+      "webhookId": "e93c4699-5bf1-4c1d-bce2-8583497304cb",
+      "credentials": {
+        "telegramApi": {
+          "id": "IUDzMYphuPEnYKMP",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "31ac20e5-7f27-49e0-b4ba-91b468c5601e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bb45006bd5ac9704e1bc8de3728bb75360f396d047d30bf86749a5a3feb3a4da"
+  },
+  "id": "Gu3Sz9vnf14J49WG",
+  "tags": []
+}

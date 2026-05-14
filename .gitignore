@@ -1,0 +1,11 @@
+# n8n local data contains workflows, credentials and user settings
+n8n_data/
+
+# Environment variables and secrets
+.env
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
